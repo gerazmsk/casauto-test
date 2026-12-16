@@ -22,6 +22,7 @@ type Filters = {
   model: string;
   body: string;
   status: string;
+  market: string;
   min: string;
   max: string;
   sort: SortKey;
@@ -32,6 +33,7 @@ const emptyFilters: Filters = {
   model: "",
   body: "",
   status: "",
+  market: "",
   min: "",
   max: "",
   sort: "listed",
@@ -60,15 +62,22 @@ export function InventoryExplorer({
       .map((vehicle) => vehicle.model),
   );
   const bodies = unique(vehicles.map((vehicle) => vehicle.body).filter(Boolean));
+  const markets = unique(vehicles.map((vehicle) => vehicle.specMarket));
   const statuses = [
     ...statusOrder.filter((status) => vehicles.some((vehicle) => vehicle.status === status)),
     ...unique(vehicles.map((vehicle) => vehicle.status)).filter((status) => !statusOrder.includes(status)),
   ];
 
   const visible = applyFilters(vehicles, filters);
-  const activeCount = [filters.make, filters.model, filters.body, filters.status, filters.min, filters.max].filter(
-    Boolean,
-  ).length;
+  const activeCount = [
+    filters.make,
+    filters.model,
+    filters.body,
+    filters.status,
+    filters.market,
+    filters.min,
+    filters.max,
+  ].filter(Boolean).length;
   const hasExamples = vehicles.some((vehicle) => vehicle.isExample);
 
   function update(patch: Partial<Filters>) {
@@ -142,6 +151,22 @@ export function InventoryExplorer({
           ))}
         </select>
       </Field>
+      {markets.length > 0 ? (
+        <Field label="Market">
+          <select
+            className={selectClass}
+            value={filters.market}
+            onChange={(event) => update({ market: event.target.value })}
+          >
+            <option value="">All markets</option>
+            {markets.map((market) => (
+              <option key={market} value={market}>
+                {market}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <Field label="Min price">
         <input
           className={selectClass}
@@ -218,7 +243,7 @@ export function InventoryExplorer({
           </Sheet>
         </div>
 
-        <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
           {fields}
           <Field label="Sort">
             <SortSelect value={filters.sort} onChange={(sort) => update({ sort })} />
@@ -324,6 +349,7 @@ function applyFilters(vehicles: PublicVehicle[], filters: Filters) {
     if (filters.model && vehicle.model !== filters.model) return false;
     if (filters.body && vehicle.body !== filters.body) return false;
     if (filters.status && vehicle.status !== filters.status) return false;
+    if (filters.market && vehicle.specMarket !== filters.market) return false;
     if (min != null && (vehicle.priceUsd == null || vehicle.priceUsd < min)) return false;
     if (max != null && (vehicle.priceUsd == null || vehicle.priceUsd > max)) return false;
     return true;

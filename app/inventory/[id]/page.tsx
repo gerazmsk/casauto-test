@@ -4,18 +4,20 @@ export const instant = false;
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DetailActions } from "@/components/detail-actions";
-import { VehiclePhoto } from "@/components/vehicle-photo";
+import { VehicleGallery } from "@/components/vehicle-gallery";
 import { InventoryError, loadInventory } from "@/lib/inventory";
 import {
+  displayColor,
   formatUsd,
   inquiryName,
   shortStatus,
   specLine,
   statusExplanation,
   statusTone,
+  steeringLabel,
   swatchColor,
   vehicleTitle,
-  type PublicVehicle,
+  type VehicleRecord,
 } from "@/lib/vehicles";
 import { cn } from "cn";
 
@@ -38,7 +40,7 @@ export async function generateMetadata({
 
 export default async function VehiclePage({ params }: PageProps<"/inventory/[id]">) {
   const { id } = await params;
-  let vehicle: PublicVehicle | undefined;
+  let vehicle: VehicleRecord | undefined;
   let message = "";
   try {
     const data = await loadInventory();
@@ -62,15 +64,20 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
   if (!vehicle) notFound();
 
   const title = vehicleTitle(vehicle);
+  const colorName = displayColor(vehicle.exteriorColor);
   const facts = [
     ["Trim", vehicle.trim],
-    ["Body", vehicle.body],
-    ["Engine", vehicle.engine],
+    ["Body", [vehicle.body, vehicle.cab].filter(Boolean).join(" · ")],
+    ["Market", vehicle.specMarket],
+    ["Engine", [vehicle.engine, vehicle.cylinders ? `${vehicle.cylinders} cyl.` : ""].filter(Boolean).join(" · ")],
     ["Fuel", vehicle.fuel],
     ["Transmission", vehicle.transmission],
     ["Drivetrain", vehicle.drivetrain],
-    ["Exterior", vehicle.exteriorColor],
-    ["Interior", vehicle.interiorColor],
+    ["Steering", steeringLabel(vehicle.steering)],
+    ["Emissions", vehicle.emissions],
+    ["Exterior", colorName],
+    ["Interior", displayColor(vehicle.interiorColor)],
+    ["Title", vehicle.titleType],
     ["Location", vehicle.location],
     ["Stock ID", vehicle.id],
   ].filter(([, value]) => value);
@@ -81,9 +88,7 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
         Back to inventory
       </Link>
       <div className="mt-4 grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-xl border border-border bg-white">
-          <VehiclePhoto src={vehicle.imageUrl} alt={inquiryName(vehicle)} priority />
-        </div>
+        <VehicleGallery images={vehicle.gallery} alt={inquiryName(vehicle)} />
         <div>
           <div className="flex flex-wrap items-center gap-2">
             {vehicle.isExample ? (
@@ -104,14 +109,17 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
           {specLine(vehicle) ? (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{specLine(vehicle)}</p>
           ) : null}
-          {vehicle.exteriorColor ? (
+          {vehicle.specMarket ? (
+            <p className="mt-3 text-sm text-muted-foreground">{vehicle.specMarket} spec</p>
+          ) : null}
+          {colorName ? (
             <p className="mt-4 flex items-center gap-2 text-sm">
               <span
                 className="size-3.5 rounded-full ring-1 ring-black/15 ring-inset"
-                style={{ backgroundColor: swatchColor(vehicle.exteriorColorHex) }}
+                style={{ backgroundColor: swatchColor(vehicle.exteriorColorHex, vehicle.exteriorColor) }}
                 aria-hidden
               />
-              {vehicle.exteriorColor}
+              {colorName}
             </p>
           ) : null}
           <div className="mt-6">
@@ -131,8 +139,7 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
           </div>
           <DetailActions vehicle={vehicle} />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            A full trim comparison and a shipping estimate to your port come next. For now, request a
-            quote and we will price this unit EX Miami.
+            Request a quote for EX Miami pricing and shipping to your port.
           </p>
         </div>
       </div>
@@ -155,6 +162,19 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
           ))}
         </dl>
       </section>
+
+      {vehicle.equipment.length > 0 ? (
+        <section className="mt-6 rounded-xl border border-border bg-white p-5 sm:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Equipment</h2>
+          <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+            {vehicle.equipment.map((item, index) => (
+              <li key={`${item}-${index}`} className="text-sm leading-relaxed text-foreground/80">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }

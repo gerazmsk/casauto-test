@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { VehiclePhoto } from "@/components/vehicle-photo";
 import { cn } from "cn";
 import {
+  displayColor,
   formatUsd,
   inquiryName,
   shortStatus,
@@ -28,10 +29,16 @@ export function VehicleCard({
   const title = vehicleTitle(vehicle);
   const trim = vehicle.trim.trim();
   const showTrim = Boolean(trim) && !title.toLowerCase().includes(trim.toLowerCase());
-  const rest = [vehicle.engine, vehicle.transmission, vehicle.drivetrain]
+  const rest = [
+    vehicle.engine || vehicle.fuel,
+    vehicle.transmission,
+    vehicle.drivetrain,
+    /^rhd$/i.test(vehicle.steering) ? "Right-hand drive" : "",
+  ]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(" · ");
+  const colorName = displayColor(vehicle.exteriorColor);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-white">
@@ -66,14 +73,18 @@ export function VehicleCard({
           </p>
         ) : null}
 
-        {vehicle.exteriorColor ? (
+        {vehicle.specMarket ? (
+          <p className="mt-2 text-sm text-muted-foreground">{vehicle.specMarket} spec</p>
+        ) : null}
+
+        {colorName ? (
           <p className="mt-4 flex items-center gap-2 text-sm">
             <span
               className="size-3.5 shrink-0 rounded-full ring-1 ring-black/15 ring-inset"
-              style={{ backgroundColor: swatchColor(vehicle.exteriorColorHex) }}
+              style={{ backgroundColor: swatchColor(vehicle.exteriorColorHex, vehicle.exteriorColor) }}
               aria-hidden
             />
-            <span>{vehicle.exteriorColor}</span>
+            <span>{colorName}</span>
           </p>
         ) : null}
 

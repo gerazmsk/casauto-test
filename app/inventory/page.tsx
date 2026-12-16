@@ -4,6 +4,7 @@ import { HowItWorks } from "@/components/how-it-works";
 import { InventoryExplorer } from "@/components/inventory-explorer";
 import { TrustBand } from "@/components/trust-band";
 import { InventoryError, loadInventory } from "@/lib/inventory";
+import { toCatalogVehicle } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
   title: "Inventory",
@@ -62,7 +63,7 @@ async function InventoryCatalog() {
     );
   }
 
-  return <InventoryExplorer vehicles={vehicles} issues={issues} />;
+  return <InventoryExplorer vehicles={vehicles.map(toCatalogVehicle)} issues={issues} />;
 }
 
 function InventorySkeleton() {

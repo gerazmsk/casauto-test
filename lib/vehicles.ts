@@ -1,29 +1,7 @@
 import { csvHeaders, parseCsv } from "@/lib/csv";
 import { whatsAppHref } from "@/lib/site";
 
-export const requiredColumns = [
-  "id",
-  "vin",
-  "year",
-  "make",
-  "model",
-  "trim",
-  "body",
-  "engine",
-  "fuel",
-  "transmission",
-  "drivetrain",
-  "exterior_color",
-  "exterior_color_hex",
-  "interior_color",
-  "price_usd",
-  "price_terms",
-  "location",
-  "status",
-  "units_available",
-  "image_url",
-  "short_description",
-] as const;
+export const requiredColumns = ["id", "year", "make", "model"] as const;
 
 export type PublicVehicle = {
   id: string;
@@ -47,10 +25,21 @@ export type PublicVehicle = {
   imageUrl: string;
   shortDescription: string;
   isExample: boolean;
+  steering: string;
+  specMarket: string;
+}
+
+export type VehicleRecord = PublicVehicle & {
+  cab: string;
+  cylinders: string;
+  emissions: string;
+  titleType: string;
+  equipment: string[];
+  gallery: string[];
 };
 
 export type InventoryData = {
-  vehicles: PublicVehicle[];
+  vehicles: VehicleRecord[];
   issues: string[];
 };
 
@@ -109,8 +98,9 @@ export function shortStatus(status: string) {
 }
 
 export function statusExplanation(vehicle: Pick<PublicVehicle, "status" | "location" | "unitsAvailable">) {
-  if (vehicle.status === "available") {
+    if (vehicle.status === "available") {
     const place = vehicle.location.trim() || "stock";
+    if (vehicle.unitsAvailable >= 20) return `Available in ${place} · Multiple units`;
     const count = vehicle.unitsAvailable;
     const unit = count === 1 ? "unit" : "units";
     return `Available in ${place} · ${count} ${unit}`;
@@ -137,8 +127,71 @@ export function vehicleWhatsAppHref(vehicle: PublicVehicle) {
   return whatsAppHref(message);
 }
 
-export function swatchColor(hex: string) {
-  return hexPattern.test(hex) ? hex : "#D5DAE1";
+const colorHints: Array<[RegExp, string]> = [
+  [/\bblack\b|\bebon/i, "#1C1C1C"],
+  [/\bwhite\b|\bpearl\b|\bivory/i, "#F3F4F6"],
+  [/\b(gray|grey|silver|granite|graphite|anvil|charcoal)\b/i, "#8B919A"],
+  [/\bred\b|\bcrimson|\bruby|\bburgund/i, "#B42318"],
+  [/\bblue\b|\bnavy\b/i, "#1D4E89"],
+  [/\bgreen\b/i, "#2F6B4F"],
+  [/\borange\b/i, "#E06A1F"],
+  [/\b(yellow|gold|bronze|beige|sand|tan|champagne)\b/i, "#C4A15A"],
+  [/\bbrown\b|\bmocha|\bcoffee/i, "#6B4F3A"],
+  [/\bpurple\b|\bviolet/i, "#5C4B8A"],
+];
+
+export function displayColor(value: string) {
+  const text = value.trim();
+  if (!text) return "";
+  const letters = text.replace(/[^A-Za-z]/g, "");
+  const uniform = letters === letters.toLowerCase() || letters === letters.toUpperCase();
+  if (!uniform) return text;
+  return text.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+export function swatchColor(hex: string, name = "") {
+  const normalized = hex.trim();
+  if (hexPattern.test(normalized)) return normalized;
+  if (!name.includes("/")) {
+    for (const [pattern, color] of colorHints) {
+      if (pattern.test(name)) return color;
+    }
+  }
+  return "#D5DAE1";
+}
+
+export function steeringLabel(value: string) {
+  if (/^lhd$/i.test(value.trim())) return "Left-hand drive";
+  if (/^rhd$/i.test(value.trim())) return "Right-hand drive";
+  return value.trim();
+}
+
+export function toCatalogVehicle(vehicle: VehicleRecord): PublicVehicle {
+  return {
+    id: vehicle.id,
+    year: vehicle.year,
+    make: vehicle.make,
+    model: vehicle.model,
+    trim: vehicle.trim,
+    body: vehicle.body,
+    engine: vehicle.engine,
+    fuel: vehicle.fuel,
+    transmission: vehicle.transmission,
+    drivetrain: vehicle.drivetrain,
+    exteriorColor: vehicle.exteriorColor,
+    exteriorColorHex: vehicle.exteriorColorHex,
+    interiorColor: vehicle.interiorColor,
+    priceUsd: vehicle.priceUsd,
+    priceTerms: vehicle.priceTerms,
+    location: vehicle.location,
+    status: vehicle.status,
+    unitsAvailable: vehicle.unitsAvailable,
+    imageUrl: vehicle.imageUrl,
+    shortDescription: vehicle.shortDescription,
+    isExample: vehicle.isExample,
+    steering: vehicle.steering,
+    specMarket: vehicle.specMarket,
+  };
 }
 
 export function parseInventory(csv: string): InventoryData {
@@ -155,7 +208,7 @@ export function parseInventory(csv: string): InventoryData {
   }
 
   const records = parseCsv(csv);
-  const vehicles: PublicVehicle[] = [];
+  const vehicles: VehicleRecord[] = [];
   const issues: string[] = [];
   const seen = new Set<string>();
 
@@ -207,14 +260,18 @@ export function parseInventory(csv: string): InventoryData {
       issues.push(`Row ${rowNumber} (${id}) has an invalid units_available value, so it shows as 0.`);
     }
 
+    const gallery = galleryUrls(record.gallery_urls ?? "", record.image_url ?? "");
+    const marketRaw = record.spec_market?.trim() ?? "";
+    const inTransitMarket = /^in[\s_-]*transit$/i.test(marketRaw);
+
     seen.add(id);
     vehicles.push({
       id,
       year,
-      make,
+      make: displayMake(make),
       model,
       trim: record.trim?.trim() ?? "",
-      body: record.body?.trim() ?? "",
+      body: (record.body || record.body_type || "").trim(),
       engine: record.engine?.trim() ?? "",
       fuel: record.fuel?.trim() ?? "",
       transmission: record.transmission?.trim() ?? "",
@@ -225,11 +282,19 @@ export function parseInventory(csv: string): InventoryData {
       priceUsd,
       priceTerms: record.price_terms?.trim() ?? "",
       location: record.location?.trim() ?? "",
-      status: normalizeStatus(record.status ?? ""),
+      status: resolveStatus(record.status ?? "", inTransitMarket),
       unitsAvailable,
-      imageUrl: safeImageUrl(record.image_url ?? ""),
+      imageUrl: gallery[0] ?? "",
       shortDescription: record.short_description?.trim() ?? "",
       isExample: /^(true|yes|1)$/i.test(record.is_example ?? ""),
+      steering: record.steering?.trim() ?? "",
+      specMarket: inTransitMarket || /^other$/i.test(marketRaw) ? "" : marketRaw,
+      cab: record.cab_type?.trim() ?? "",
+      cylinders: record.cylinders?.trim() ?? "",
+      emissions: cleanEmission(record.emissions ?? ""),
+      titleType: record.title_type?.trim() ?? "",
+      equipment: equipmentItems(record.equipment ?? ""),
+      gallery,
     });
   });
 
@@ -238,6 +303,57 @@ export function parseInventory(csv: string): InventoryData {
 
 function normalizeStatus(value: string) {
   return value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
+function resolveStatus(value: string, inTransitMarket: boolean) {
+  const explicit = normalizeStatus(value);
+  if (explicit) return explicit;
+  if (inTransitMarket) return "in_transit";
+  return "available";
+}
+
+function cleanEmission(value: string) {
+  const text = value.trim();
+  if (!text || /^tba$/i.test(text)) return "";
+  return text;
+}
+
+function displayMake(value: string) {
+  if (/^[A-Z]{4,}$/.test(value)) return value[0] + value.slice(1).toLowerCase();
+  return value;
+}
+
+function equipmentItems(value: string) {
+  const parts = value
+    .split("|")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const items: string[] = [];
+  let current = "";
+  let depth = 0;
+
+  for (const part of parts) {
+    current = current ? `${current}, ${part}` : part;
+    depth += count(part, "(") - count(part, ")");
+    if (depth <= 0) {
+      items.push(current);
+      current = "";
+      depth = 0;
+    }
+  }
+  if (current) items.push(current);
+  return items;
+}
+
+function count(value: string, character: string) {
+  return value.split(character).length - 1;
+}
+
+function galleryUrls(galleryField: string, imageField: string) {
+  const urls = [...galleryField.split(/\s+/), imageField]
+    .map((url) => safeImageUrl(url))
+    .filter(Boolean);
+  return [...new Set(urls)].slice(0, 8);
 }
 
 function safeImageUrl(value: string) {
