@@ -68,7 +68,7 @@ The header WhatsApp button sends a general Miami-inventory message.
 
 ## Quote requests
 
-“Request a quote” saves the form to `data/quotes.json` on the server. That file is gitignored. It is a temporary log until HubSpot is connected. On a host that does not keep the disk, the file is cleared when the server restarts.
+“Request a quote” stores the form in the app database. Locally that is a Postgres-compatible file in `.pglite/` (gitignored). A published copy uses its own Postgres database, created from `migrations/`. This is a temporary store until HubSpot is connected.
 
 ## What is not in this stage
 

@@ -1,8 +1,7 @@
 import "server-only";
 
-import fs from "fs";
-import path from "path";
 import { isDestinationCountry } from "@/lib/countries";
+import { sql } from "@/lib/db";
 import { loadInventory } from "@/lib/inventory";
 import { inquiryName } from "@/lib/vehicles";
 
@@ -20,21 +19,10 @@ export type QuoteRecord = {
   comment: string;
 };
 
-const quotePath = path.join(process.cwd(), "data", "quotes.json");
-const maxQuotes = 500;
-
-let chain: Promise<unknown> = Promise.resolve();
-
 export async function saveQuote(input: unknown): Promise<{ ok: true } | { error: string }> {
   const parsed = await validateQuote(input);
   if ("error" in parsed) return parsed;
-
-  const run = chain.then(() => appendQuote(parsed.quote));
-  chain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  await run;
+  await appendQuote(parsed.quote);
   return { ok: true };
 }
 
@@ -81,21 +69,26 @@ async function validateQuote(input: unknown): Promise<{ quote: QuoteRecord } | {
 }
 
 async function appendQuote(quote: QuoteRecord) {
-  const existing = readQuotes();
-  existing.push(quote);
-  const kept = existing.slice(-maxQuotes);
-  fs.writeFileSync(quotePath, `${JSON.stringify(kept, null, 2)}\n`, "utf8");
+  await sql(
+    `insert into quotes (
+      id, created_at, name, company, email, phone, destination_country,
+      vehicle_id, vehicle_label, quantity, comment
+    ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [
+      quote.id,
+      quote.createdAt,
+      quote.name,
+      quote.company,
+      quote.email,
+      quote.phone,
+      quote.destinationCountry,
+      quote.vehicleId,
+      quote.vehicleLabel,
+      quote.quantity,
+      quote.comment,
+    ],
+  );
   console.info(`quote received ${quote.id}`);
-}
-
-function readQuotes(): QuoteRecord[] {
-  if (!fs.existsSync(quotePath)) return [];
-  try {
-    const parsed = JSON.parse(fs.readFileSync(quotePath, "utf8")) as unknown;
-    return Array.isArray(parsed) ? (parsed as QuoteRecord[]) : [];
-  } catch {
-    throw new Error("Quote log could not be read.");
-  }
 }
 
 function clean(value: unknown, max: number) {

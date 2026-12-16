@@ -42,3 +42,4 @@ next-env.d.ts
 
 # quote requests saved by the site
 /data/quotes.json
+.pglite/
