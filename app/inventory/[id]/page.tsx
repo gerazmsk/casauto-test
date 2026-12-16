@@ -17,6 +17,7 @@ import {
   steeringLabel,
   swatchColor,
   vehicleTitle,
+  visibleMarket,
   type VehicleRecord,
 } from "@/lib/vehicles";
 import { cn } from "cn";
@@ -68,7 +69,7 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
   const facts = [
     ["Trim", vehicle.trim],
     ["Body", [vehicle.body, vehicle.cab].filter(Boolean).join(" · ")],
-    ["Market", vehicle.specMarket],
+    ["Market", visibleMarket(vehicle.specMarket) ? vehicle.specMarket : ""],
     ["Engine", [vehicle.engine, vehicle.cylinders ? `${vehicle.cylinders} cyl.` : ""].filter(Boolean).join(" · ")],
     ["Fuel", vehicle.fuel],
     ["Transmission", vehicle.transmission],
@@ -109,7 +110,7 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
           {specLine(vehicle) ? (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{specLine(vehicle)}</p>
           ) : null}
-          {vehicle.specMarket ? (
+          {visibleMarket(vehicle.specMarket) ? (
             <p className="mt-3 text-sm text-muted-foreground">{vehicle.specMarket} spec</p>
           ) : null}
           {colorName ? (

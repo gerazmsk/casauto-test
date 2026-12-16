@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { HowItWorks } from "@/components/how-it-works";
 import { InventoryExplorer } from "@/components/inventory-explorer";
 import { TrustBand } from "@/components/trust-band";
+import { getIdentity } from "../../cursor/identity";
 import { InventoryError, loadInventory } from "@/lib/inventory";
 import { toCatalogVehicle } from "@/lib/vehicles";
 
@@ -63,7 +65,15 @@ async function InventoryCatalog() {
     );
   }
 
-  return <InventoryExplorer vehicles={vehicles.map(toCatalogVehicle)} issues={issues} />;
+  const catalog = vehicles.map(toCatalogVehicle);
+  const priced = catalog.some((vehicle) => vehicle.priceUsd != null);
+  let canSeePrices = false;
+  if (priced) {
+    const identity = await getIdentity(await headers());
+    canSeePrices = identity.verified && identity.kind === "person";
+  }
+
+  return <InventoryExplorer vehicles={catalog} issues={issues} canSeePrices={canSeePrices} />;
 }
 
 function InventorySkeleton() {

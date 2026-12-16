@@ -27,6 +27,8 @@ export type PublicVehicle = {
   isExample: boolean;
   steering: string;
   specMarket: string;
+  cab: string;
+  emissions: string;
 }
 
 export type VehicleRecord = PublicVehicle & {
@@ -191,6 +193,8 @@ export function toCatalogVehicle(vehicle: VehicleRecord): PublicVehicle {
     isExample: vehicle.isExample,
     steering: vehicle.steering,
     specMarket: vehicle.specMarket,
+    cab: vehicle.cab,
+    emissions: vehicle.emissions,
   };
 }
 
@@ -288,7 +292,7 @@ export function parseInventory(csv: string): InventoryData {
       shortDescription: record.short_description?.trim() ?? "",
       isExample: /^(true|yes|1)$/i.test(record.is_example ?? ""),
       steering: record.steering?.trim() ?? "",
-      specMarket: inTransitMarket || /^other$/i.test(marketRaw) ? "" : marketRaw,
+      specMarket: marketLabel(marketRaw, inTransitMarket),
       cab: record.cab_type?.trim() ?? "",
       cylinders: record.cylinders?.trim() ?? "",
       emissions: cleanEmission(record.emissions ?? ""),
@@ -316,6 +320,22 @@ function cleanEmission(value: string) {
   const text = value.trim();
   if (!text || /^tba$/i.test(text)) return "";
   return text;
+}
+
+function marketLabel(value: string, inTransit: boolean) {
+  if (inTransit) return "";
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "united states" || normalized === "usa" || normalized === "us") return "USA";
+  if (normalized === "united arab emirates" || normalized === "uae") return "UAE";
+  if (normalized === "belgium") return "Belgium";
+  if (normalized === "canada") return "Canada";
+  if (normalized === "panama") return "Panama";
+  if (normalized === "other") return "Other";
+  return value.trim();
+}
+
+export function visibleMarket(value: string) {
+  return Boolean(value) && value !== "Other";
 }
 
 function displayMake(value: string) {

@@ -51,6 +51,8 @@ Open `data/inventory.csv` in a spreadsheet or a text editor. Keep the header row
 
 Any other column is ignored. Quote requests do not read this file except to attach the vehicle the buyer picked.
 
+Filters for make, model, trim, year, body, cab, fuel, engine, transmission, drivetrain, steering, color, market, emissions, and quantity stay in the page URL, so a filtered view can be shared. Price range and price sorting stay hidden until the table has prices and the viewer is signed in.
+
 The dev server reads the file on each request, so a refresh is enough. A published copy updates when you deploy the changed file.
 
 ## Contacts and WhatsApp

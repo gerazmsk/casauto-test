@@ -13,6 +13,7 @@ import {
   statusTone,
   swatchColor,
   vehicleTitle,
+  visibleMarket,
   vehicleWhatsAppHref,
   type PublicVehicle,
 } from "@/lib/vehicles";
@@ -73,7 +74,7 @@ export function VehicleCard({
           </p>
         ) : null}
 
-        {vehicle.specMarket ? (
+        {visibleMarket(vehicle.specMarket) ? (
           <p className="mt-2 text-sm text-muted-foreground">{vehicle.specMarket} spec</p>
         ) : null}
 
