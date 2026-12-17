@@ -36,7 +36,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <a
             href={`tel:${site.phoneTel}`}
             className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-navy hover:bg-muted sm:px-3"
@@ -48,10 +48,10 @@ export function SiteHeader() {
             href={whatsAppHref(generalInquiryMessage)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-navy/15 bg-white px-3 text-sm font-medium text-navy hover:bg-muted"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-navy/15 bg-white px-2.5 text-sm font-medium text-navy hover:bg-muted sm:px-3"
           >
             <MessageCircle className="size-4 text-[#128C7E]" aria-hidden />
-            <span className="max-[380px]:sr-only">WhatsApp</span>
+            <span className="max-sm:sr-only">WhatsApp</span>
           </a>
           <AccountButton />
           <MobileNav links={links} />

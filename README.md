@@ -47,7 +47,7 @@ Open `data/inventory.csv` in a spreadsheet or a text editor. Keep the header row
 
 Any other column is ignored. There is no status column and no On hold, Reserved, or Sold badge.
 
-`/inventory` opens a five-step guide: destination country, make, model (or body type), year, then fuel. The first step starts with a region — Latin America, the Caribbean, Europe, the Middle East, Africa, or Asia-Pacific — and then the countries in that region. Mexico, Canada, the United States, Russia, and Belarus are not offered. “Skip to full catalog” opens search, sort, and advanced filters. The answers and filters stay in the URL, so a view can be shared. At the bottom of the results, “Download” saves the current list as a CSV. Price range and price sorting appear only for a signed-in viewer, and only when a price is filled in.
+`/inventory` opens a five-step guide: destination country, make, model (or body type), year, then fuel. The first step starts with a region — Latin America, the Caribbean, Europe, the Middle East, Africa, or Asia-Pacific — and then the countries in that region. Mexico, Canada, the United States, Russia, and Belarus are not offered. “Skip to full catalog” opens search, sort, and advanced filters. The answers and filters stay in the URL, so a view can be shared. Above the guide, WhatsApp opens the general marketing number. Excel and PDF download specifications for the checked vehicles, or for the list on screen when the cart is empty. A cart button keeps that selection and sends one request to a sales rep. Price range and price sorting appear only for a signed-in viewer, and only when a price is filled in.
 
 The dev server reads the file on each request, so a refresh is enough. A published copy updates when you deploy the changed file.
 

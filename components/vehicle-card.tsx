@@ -24,11 +24,15 @@ export function VehicleCard({
   vehicle,
   destination = "",
   priority = false,
+  selected = false,
+  onToggle,
   onQuote,
 }: {
   vehicle: PublicVehicle;
   destination?: string;
   priority?: boolean;
+  selected?: boolean;
+  onToggle?: (id: string) => void;
   onQuote: (vehicle: PublicVehicle) => void;
 }) {
   const { openAuth } = useAuth();
@@ -45,8 +49,19 @@ export function VehicleCard({
   const details = params.toString() ? `/inventory/${vehicle.id}?${params.toString()}` : `/inventory/${vehicle.id}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-white">
-      <VehiclePhoto src={vehicle.imageUrl} alt={inquiryName(vehicle)} priority={priority} />
+    <article className={cn("group flex h-full flex-col overflow-hidden rounded-xl border bg-white", selected ? "border-navy ring-2 ring-navy" : "border-border")}>
+      <div className="relative">
+        <label className="absolute top-3 left-3 z-10 flex size-11 cursor-pointer items-center justify-center rounded-lg bg-white/95 shadow-sm">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggle?.(vehicle.id)}
+            className="size-5 accent-[#C2410C]"
+            aria-label={`Add ${title} to cart`}
+          />
+        </label>
+        <VehiclePhoto src={vehicle.imageUrl} alt={inquiryName(vehicle)} priority={priority} />
+      </div>
       <div className="flex flex-1 flex-col p-5">
         <h2 className="text-xl font-semibold tracking-tight text-navy">{title}</h2>
         {showTrim || rest ? (

@@ -22,11 +22,11 @@ export type QuoteRecord = {
 export async function saveQuote(input: unknown): Promise<{ ok: true } | { error: string }> {
   const parsed = await validateQuote(input);
   if ("error" in parsed) return parsed;
-  await appendQuote(parsed.quote);
+  for (const quote of parsed.quotes) await appendQuote(quote);
   return { ok: true };
 }
 
-async function validateQuote(input: unknown): Promise<{ quote: QuoteRecord } | { error: string }> {
+async function validateQuote(input: unknown): Promise<{ quotes: QuoteRecord[] } | { error: string }> {
   if (!input || typeof input !== "object") return { error: "The form could not be read." };
   const body = input as Record<string, unknown>;
 
@@ -35,24 +35,30 @@ async function validateQuote(input: unknown): Promise<{ quote: QuoteRecord } | {
   const email = clean(body.email, 120);
   const phone = clean(body.phone, 40);
   const destinationCountry = clean(body.destinationCountry, 80);
-  const vehicleId = clean(body.vehicleId, 80);
   const comment = clean(body.comment, 1000);
+  const cartIds = Array.isArray(body.vehicleIds)
+    ? [...new Set(body.vehicleIds.map((id) => clean(id, 80)).filter(Boolean))].slice(0, 30)
+    : [];
+  const vehicleId = clean(body.vehicleId, 80);
   const quantity = Number(body.quantity);
 
   if (name.length < 2) return { error: "Enter your name." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email." };
   if (phone.replace(/\D/g, "").length < 7) return { error: "Enter a phone or WhatsApp number." };
   if (!isDestinationCountry(destinationCountry)) return { error: "Choose a destination country." };
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
-    return { error: "Enter a quantity from 1 to 20." };
-  }
 
   const { vehicles } = await loadInventory();
-  const vehicle = vehicles.find((item) => item.id === vehicleId);
-  if (!vehicle) return { error: "That vehicle is no longer in the list. Refresh and try again." };
+  const ids = cartIds.length > 0 ? cartIds : [vehicleId];
+  if (cartIds.length === 0 && (!Number.isInteger(quantity) || quantity < 1 || quantity > 20)) {
+    return { error: "Enter a quantity from 1 to 20." };
+  }
+  if (ids.length === 0 || ids.some((id) => !id)) return { error: "Choose at least one vehicle." };
 
-  return {
-    quote: {
+  const quotes: QuoteRecord[] = [];
+  for (const id of ids) {
+    const vehicle = vehicles.find((item) => item.id === id && item.unitsAvailable > 0);
+    if (!vehicle) return { error: "One of those vehicles is no longer in the list. Refresh and try again." };
+    quotes.push({
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       name,
@@ -62,10 +68,11 @@ async function validateQuote(input: unknown): Promise<{ quote: QuoteRecord } | {
       destinationCountry,
       vehicleId: vehicle.id,
       vehicleLabel: `${inquiryName(vehicle)}, ${vehicle.exteriorColor}`.replace(/, $/, ""),
-      quantity,
+      quantity: cartIds.length > 0 ? 1 : quantity,
       comment,
-    },
-  };
+    });
+  }
+  return { quotes };
 }
 
 async function appendQuote(quote: QuoteRecord) {
