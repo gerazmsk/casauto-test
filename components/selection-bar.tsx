@@ -19,19 +19,23 @@ export function SelectionBar({
   onAddToCart: () => void;
   onClear: () => void;
 }) {
-  const [pending, setPending] = useState<"xlsx" | "pdf" | "">("");
+  const [pending, setPending] = useState<"xlsx" | "pdf-one" | "pdf-two" | "">("");
   const [error, setError] = useState("");
   if (selected.length === 0) return null;
   const allInCart = selected.every((vehicle) => cartIds.includes(vehicle.id));
 
-  async function download(kind: "xlsx" | "pdf") {
+  async function download(kind: "xlsx" | "pdf-one" | "pdf-two") {
     setPending(kind);
     setError("");
+    const pdf = kind !== "xlsx";
     try {
-      const response = await fetch(`/api/selection/specs.${kind}`, {
+      const response = await fetch(pdf ? "/api/selection/specs.pdf" : "/api/selection/specs.xlsx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: selected.map((vehicle) => vehicle.id) }),
+        body: JSON.stringify({
+          ids: selected.map((vehicle) => vehicle.id),
+          layout: kind === "pdf-two" ? "two" : "one",
+        }),
       });
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -42,7 +46,7 @@ export function SelectionBar({
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = kind === "pdf" ? "cas-auto-selected.pdf" : "cas-auto-selected.xlsx";
+      link.download = kind === "pdf-two" ? "cas-auto-selected-2-per-page.pdf" : kind === "pdf-one" ? "cas-auto-selected.pdf" : "cas-auto-selected.xlsx";
       link.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -82,10 +86,16 @@ export function SelectionBar({
             <FileSpreadsheet className="size-4" aria-hidden />
             {pending === "xlsx" ? "Preparing…" : "Download XLS"}
           </Button>
-          <Button type="button" variant="outline" className="h-11 bg-white" disabled={pending !== ""} onClick={() => void download("pdf")}>
+          <Button type="button" variant="outline" className="h-11 bg-white" disabled={pending !== ""} onClick={() => void download("pdf-one")}>
             <FileText className="size-4" aria-hidden />
-            {pending === "pdf" ? "Preparing…" : "Download PDF"}
+            {pending === "pdf-one" ? "Preparing…" : selected.length === 1 ? "Download PDF" : "PDF, 1 per page"}
           </Button>
+          {selected.length > 1 ? (
+            <Button type="button" variant="outline" className="h-11 bg-white" disabled={pending !== ""} onClick={() => void download("pdf-two")}>
+              <FileText className="size-4" aria-hidden />
+              {pending === "pdf-two" ? "Preparing…" : "PDF, 2 per page"}
+            </Button>
+          ) : null}
         </div>
         {error ? <p className="text-sm text-red-800">{error}</p> : null}
       </div>

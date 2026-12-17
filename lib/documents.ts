@@ -113,7 +113,7 @@ function drawFooter(page: ReturnType<PDFDocument["addPage"]>, font: Awaited<Retu
   page.drawText("CAS Auto · Miami", { x: 430, y: 32, size: 9, font, color: muted });
 }
 
-async function fetchJpeg(url: string) {
+export async function fetchCatalogJpeg(url: string, options?: { maxEdge?: number; quality?: number }) {
   if (!isAllowedImageUrl(url)) return null;
   try {
     const host = new URL(url).hostname;
@@ -123,10 +123,23 @@ async function fetchJpeg(url: string) {
     if (!response.ok) return null;
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length === 0 || bytes.length > 8_000_000) return null;
-    return await sharp(bytes).rotate().jpeg({ quality: 80 }).toBuffer();
+    let pipeline = sharp(bytes).rotate();
+    if (options?.maxEdge) {
+      pipeline = pipeline.resize({
+        width: options.maxEdge,
+        height: options.maxEdge,
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+    }
+    return await pipeline.jpeg({ quality: options?.quality ?? 80 }).toBuffer();
   } catch {
     return null;
   }
+}
+
+async function fetchJpeg(url: string) {
+  return fetchCatalogJpeg(url);
 }
 
 function isAllowedImageUrl(value: string) {

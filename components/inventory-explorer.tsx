@@ -73,7 +73,7 @@ export function InventoryExplorer({
   const selected = selection.ids.map((id) => byId.get(id)).filter((vehicle) => vehicle != null);
 
   return (
-    <div className={selected.length > 0 ? "pb-48" : undefined}>
+    <div className={selected.length > 1 ? "pb-72" : selected.length === 1 ? "pb-48" : undefined}>
       <SelectionBar
         selected={selected}
         cartIds={cart.ids}
