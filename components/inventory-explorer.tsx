@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdvancedFilters, sortOptions } from "@/components/advanced-filters";
+import { Button } from "@/components/ui/button";
 import { QuoteDialog } from "@/components/quote-dialog";
 import { VehicleCard } from "@/components/vehicle-card";
 import { guideChips, selectGuideAnswer, VehicleGuide } from "@/components/vehicle-guide";
@@ -19,6 +20,7 @@ import {
   yearChoices,
   type InventoryView,
 } from "@/lib/guide";
+import { downloadSelection } from "@/lib/selection-file";
 import type { PublicVehicle } from "@/lib/vehicles";
 
 export function InventoryExplorer({
@@ -148,6 +150,13 @@ export function InventoryExplorer({
               ))}
             </div>
           )}
+          {listed.length > 0 ? (
+            <div className="mt-10 flex justify-center border-t border-border pt-8">
+              <Button type="button" variant="outline" className="h-11 bg-white" onClick={() => downloadSelection(listed)}>
+                Download {listed.length === 1 ? "1 vehicle" : `${listed.length} vehicles`}
+              </Button>
+            </div>
+          ) : null}
         </section>
       ) : (
         <VehicleGuide vehicles={indexed} view={view} onChange={commit} onSkip={() => commit(skipped(view))} />

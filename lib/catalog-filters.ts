@@ -93,7 +93,7 @@ export const emptyCatalogQuery: CatalogQuery = {
   max: "",
 };
 
-const marketOrder = ["Belgium", "USA", "Canada", "UAE", "Panama", "Other"];
+const marketOrder = ["Belgium", "UAE", "Panama", "Other"];
 const driveOrder = ["4x4", "4x2", "AWD", "FWD", "RWD"];
 const interiorOrder = ["Black", "Gray", "Brown/Beige", "Other"];
 const bodyOrder = ["Pickup", "SUV", "Van", "Crossover", "Sedan", "Hatchback", "Convertible", "Minibus", "Chassis Cab"];

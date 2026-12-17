@@ -1,4 +1,4 @@
-import { prefersRhd } from "@/lib/countries";
+import { isDestinationCountry, prefersRhd } from "@/lib/countries";
 import {
   applyCatalog,
   bodyOrder,
@@ -54,7 +54,7 @@ export function parseInventoryView(params: URLSearchParams, signedIn: boolean): 
   return {
     step,
     editing: params.get("edit") === "1",
-    destination: cleanAny(params.get("to")),
+    destination: cleanDestination(params.get("to")),
     destinationSet,
     make: cleanAny(params.get("make")),
     makeSet,
@@ -189,7 +189,7 @@ function parseAdvanced(params: URLSearchParams, signedIn: boolean): CatalogQuery
     steer: steerValue(params.get("steer")),
     colors: list(params.get("color")),
     interiors: list(params.get("interior")),
-    markets: list(params.get("market")),
+    markets: list(params.get("market")).filter((value) => value !== "USA" && value !== "Canada"),
     emissions: list(params.get("emission")),
     qty: list(params.get("qty"))
       .map(Number)
@@ -258,6 +258,11 @@ function list(value: string | null) {
 function cleanAny(value: string | null) {
   if (!value || value === any) return "";
   return value;
+}
+
+function cleanDestination(value: string | null) {
+  const country = cleanAny(value);
+  return isDestinationCountry(country) ? country : "";
 }
 
 function set(params: URLSearchParams, key: string, value: string) {

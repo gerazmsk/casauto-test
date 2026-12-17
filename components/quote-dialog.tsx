@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { destinationCountries } from "@/lib/countries";
+import { destinationCountries, destinationRegions } from "@/lib/countries";
 import { displayColor, inquiryName, type PublicVehicle } from "@/lib/vehicles";
 import { Button } from "@/components/ui/button";
 import {
@@ -180,11 +180,16 @@ function QuoteForm({
           className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           <option value="">Select a country</option>
-          {destinationCountries.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
+          {destinationRegions.map((region) => (
+            <optgroup key={region.id} label={region.label}>
+              {region.countries.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </optgroup>
           ))}
+          <option value="Other">Other</option>
         </select>
       </div>
       <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">

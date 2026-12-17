@@ -33,7 +33,7 @@ Open `data/inventory.csv` in a spreadsheet or a text editor. Keep the header row
 | `cab_type` | Shown with the body on the detail page. |
 | `engine`, `cylinders`, `fuel`, `transmission`, `drivetrain` | Specs. The card uses the engine, or the fuel when the engine cell is empty. |
 | `steering` | `LHD` or `RHD`. Used by the advanced filter. Right-hand-drive destinations list RHD vehicles first. |
-| `spec_market` | Advanced filter: Belgium, USA, Canada, UAE, Panama, or Other. Not printed as a status. |
+| `spec_market` | Advanced filter: Belgium, UAE, Panama, or Other. USA and Canada are not offered as choices. |
 | `exterior_color`, `exterior_color_hex` | Color name. A circle is drawn only when `exterior_color_hex` is `#RRGGBB`. |
 | `interior_color` | Detail page and the interior-color filter. |
 | `emissions`, `title_type` | Detail page and the spec sheet. `TBA` is skipped. |
@@ -47,7 +47,7 @@ Open `data/inventory.csv` in a spreadsheet or a text editor. Keep the header row
 
 Any other column is ignored. There is no status column and no On hold, Reserved, or Sold badge.
 
-`/inventory` opens a five-step guide: destination country, make, model (or body type), year, then fuel. “Skip to full catalog” opens search, sort, and advanced filters. The answers and filters stay in the URL, so a view can be shared. Price range and price sorting appear only for a signed-in viewer, and only when a price is filled in.
+`/inventory` opens a five-step guide: destination country, make, model (or body type), year, then fuel. The first step starts with a region — Latin America, the Caribbean, Europe, the Middle East, Africa, or Asia-Pacific — and then the countries in that region. Mexico, Canada, the United States, Russia, and Belarus are not offered. “Skip to full catalog” opens search, sort, and advanced filters. The answers and filters stay in the URL, so a view can be shared. At the bottom of the results, “Download” saves the current list as a CSV. Price range and price sorting appear only for a signed-in viewer, and only when a price is filled in.
 
 The dev server reads the file on each request, so a refresh is enough. A published copy updates when you deploy the changed file.
 

@@ -350,7 +350,7 @@ function marketLabel(value: string, inTransit: boolean) {
 }
 
 export function visibleMarket(value: string) {
-  return Boolean(value) && value !== "Other";
+  return Boolean(value) && value !== "Other" && value !== "USA" && value !== "Canada";
 }
 
 function displayMake(value: string) {

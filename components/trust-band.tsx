@@ -1,7 +1,6 @@
 import { generalInquiryMessage, site, whatsAppHref } from "@/lib/site";
 
 const ports = [
-  "Mexico",
   "Colombia",
   "Chile",
   "Peru",
@@ -31,9 +30,9 @@ export function TrustBand() {
             </p>
           </article>
           <article>
-            <h3 className="text-base font-semibold">Latin America and the Caribbean</h3>
+            <h3 className="text-base font-semibold">Latin America, the Caribbean, and Europe</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              We work with dealers and private buyers, and ship to ports across the region.
+              We work with dealers and private buyers, and ship to ports in those regions and beyond.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-foreground/80">{ports.join(" · ")}</p>
           </article>

@@ -139,9 +139,11 @@ export function AdvancedFilters({
               ))}
             </Group>
           ) : null}
-          {hasChoice(counts.market) ? (
+          {options(counts.market, ["Belgium", "UAE", "Panama", "Other"]).filter((option) => option.value !== "USA" && option.value !== "Canada").length > 1 ? (
             <Group label="Spec market">
-              {options(counts.market, ["Belgium", "USA", "Canada", "UAE", "Panama", "Other"]).map((option) => (
+              {options(counts.market, ["Belgium", "UAE", "Panama", "Other"])
+                .filter((option) => option.value !== "USA" && option.value !== "Canada")
+                .map((option) => (
                 <Pick key={option.value} label={option.value} count={option.count} pressed={query.markets.includes(option.value)} onClick={() => onChange({ ...query, markets: toggle(query.markets, option.value) })} />
               ))}
             </Group>

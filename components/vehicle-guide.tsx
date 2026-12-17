@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { destinationCountries, popularDestinations } from "@/lib/countries";
+import { destinationRegions } from "@/lib/countries";
 import {
   bodyChoices,
   fuelChoices,
@@ -82,10 +82,15 @@ export function VehicleGuide({
 
 function CountryStep({ onPick }: { onPick: (country: string) => void }) {
   const [query, setQuery] = useState("");
+  const [regionId, setRegionId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
-  const matches = destinationCountries.filter((country) => country.toLowerCase().includes(needle));
-  const popular = popularDestinations.filter((country) => matches.includes(country));
-  const rest = matches.filter((country) => !(popularDestinations as readonly string[]).includes(country));
+  const region = destinationRegions.find((item) => item.id === regionId) ?? null;
+  const searchGroups = destinationRegions
+    .map((item) => ({
+      ...item,
+      matches: item.countries.filter((country) => country.toLowerCase().includes(needle)),
+    }))
+    .filter((item) => item.matches.length > 0);
 
   return (
     <div className="mt-6">
@@ -97,40 +102,83 @@ function CountryStep({ onPick }: { onPick: (country: string) => void }) {
         aria-label="Search destination countries"
         className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
       />
-      {popular.length > 0 && !needle ? (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {popular.map((country) => (
+      {needle ? (
+        <div className="mt-5 space-y-5">
+          {searchGroups.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No countries match that search.</p>
+          ) : (
+            searchGroups.map((item) => (
+              <section key={item.id}>
+                <h3 className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">{item.label}</h3>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {item.matches.map((country) => (
+                    <CountryButton key={country} country={country} onPick={onPick} />
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+          {"other".includes(needle) ? (
+            <CountryButton country="Other" onPick={onPick} />
+          ) : null}
+        </div>
+      ) : region ? (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setRegionId(null)}
+            className="text-sm font-medium text-navy underline-offset-4 hover:underline"
+          >
+            All regions
+          </button>
+          <h3 className="mt-3 text-lg font-semibold text-navy">{region.label}</h3>
+          <div className="mt-3 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+            {region.countries.map((country) => (
+              <CountryButton key={country} country={country} onPick={onPick} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {destinationRegions.map((item) => (
             <button
-              key={country}
+              key={item.id}
               type="button"
-              onClick={() => onPick(country)}
-              className="h-12 rounded-xl border border-border bg-white px-3 text-sm font-medium text-navy hover:border-navy"
+              onClick={() => setRegionId(item.id)}
+              className="flex h-16 items-center rounded-xl border border-border bg-white px-4 text-left text-base font-medium text-navy hover:border-navy"
             >
-              {country}
+              {item.label}
             </button>
           ))}
-        </div>
-      ) : null}
-      <div className="mt-4 grid max-h-72 gap-2 overflow-y-auto">
-        {(needle ? matches : rest).map((country) => (
           <button
-            key={country}
             type="button"
-            onClick={() => onPick(country)}
-            className="flex h-11 items-center rounded-xl border border-border bg-white px-4 text-left text-sm hover:border-navy"
+            onClick={() => onPick("Other")}
+            className="flex h-16 items-center rounded-xl border border-border bg-white px-4 text-left text-base font-medium text-navy hover:border-navy"
           >
-            {country}
+            Other
           </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => onPick("")}
-          className="h-11 text-left text-sm font-medium text-navy underline-offset-4 hover:underline"
-        >
-          Any / Skip
-        </button>
-      </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => onPick("")}
+        className="mt-4 h-11 text-left text-sm font-medium text-navy underline-offset-4 hover:underline"
+      >
+        Any / Skip
+      </button>
     </div>
+  );
+}
+
+function CountryButton({ country, onPick }: { country: string; onPick: (country: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(country)}
+      className="flex h-12 items-center rounded-xl border border-border bg-white px-3 text-left text-sm font-medium text-navy hover:border-navy"
+    >
+      {country}
+    </button>
   );
 }
 
