@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
 import { AccountButton } from "@/components/account-button";
+import { CartLink } from "@/components/cart-link";
 import { MobileNav } from "@/components/mobile-nav";
 import { generalInquiryMessage, site, whatsAppHref } from "@/lib/site";
 
@@ -39,7 +40,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <a
             href={`tel:${site.phoneTel}`}
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-navy hover:bg-muted sm:px-3"
+            className="hidden h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-navy hover:bg-muted sm:inline-flex sm:px-3"
           >
             <Phone className="size-4" aria-hidden />
             <span className="sr-only sm:not-sr-only">{site.phoneDisplay}</span>
@@ -53,8 +54,9 @@ export function SiteHeader() {
             <MessageCircle className="size-4 text-[#128C7E]" aria-hidden />
             <span className="max-sm:sr-only">WhatsApp</span>
           </a>
+          <CartLink />
           <AccountButton />
-          <MobileNav links={links} />
+          <MobileNav links={[...links, { href: "/cart", label: "Cart" }]} />
         </div>
       </div>
     </header>

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdvancedFilters, sortOptions } from "@/components/advanced-filters";
-import { CartDialog } from "@/components/cart-dialog";
 import { useCart } from "@/components/cart-store";
+import { useSelection } from "@/components/selection-store";
 import { QuoteDialog } from "@/components/quote-dialog";
 import { SelectionBar } from "@/components/selection-bar";
 import { VehicleCard } from "@/components/vehicle-card";
@@ -38,8 +38,8 @@ export function InventoryExplorer({
   const router = useRouter();
   const view = parseInventoryView(new URLSearchParams(params.toString()), signedIn);
   const [quote, setQuote] = useState<PublicVehicle | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
   const cart = useCart();
+  const selection = useSelection();
   const [search, setSearch] = useState(view.advanced.q);
   const [seenQuery, setSeenQuery] = useState(view.advanced.q);
   if (view.advanced.q !== seenQuery) {
@@ -70,11 +70,17 @@ export function InventoryExplorer({
   };
   const listed = view.step === "results" ? resultVehicles(indexed, { ...view, advanced }) : [];
   const byId = new Map(indexed.map((vehicle) => [vehicle.id, vehicle]));
-  const cartVehicles = cart.ids.map((id) => byId.get(id)).filter((vehicle) => vehicle != null);
+  const selected = selection.ids.map((id) => byId.get(id)).filter((vehicle) => vehicle != null);
 
   return (
-    <div>
-      <SelectionBar cart={cartVehicles} fallback={listed} destination={view.destination} onOpenCart={() => setCartOpen(true)} />
+    <div className={selected.length > 0 ? "pb-48" : undefined}>
+      <SelectionBar
+        selected={selected}
+        cartIds={cart.ids}
+        destination={view.destination}
+        onAddToCart={() => cart.add(selected.map((vehicle) => vehicle.id))}
+        onClear={selection.clear}
+      />
       {issues.length > 0 ? (
         <p className="mx-auto max-w-6xl px-4 pt-6 text-sm text-muted-foreground sm:px-6">
           {issues.length === 1 ? "1 row" : `${issues.length} rows`} in the inventory table could not be read and {issues.length === 1 ? "is" : "are"} not listed.
@@ -151,8 +157,8 @@ export function InventoryExplorer({
                   vehicle={vehicle}
                   destination={view.destination}
                   priority={index < 3}
-                  selected={cart.ids.includes(vehicle.id)}
-                  onToggle={cart.toggle}
+                  selected={selection.ids.includes(vehicle.id)}
+                  onToggle={selection.toggle}
                   onQuote={setQuote}
                 />
               ))}
@@ -163,14 +169,6 @@ export function InventoryExplorer({
         <VehicleGuide vehicles={indexed} view={view} onChange={commit} onSkip={() => commit(skipped(view))} />
       )}
       <QuoteDialog vehicle={quote} destination={view.destination} open={quote != null} onOpenChange={(open) => { if (!open) setQuote(null); }} />
-      <CartDialog
-        open={cartOpen}
-        vehicles={cartVehicles}
-        destination={view.destination}
-        onOpenChange={setCartOpen}
-        onRemove={cart.remove}
-        onClear={cart.clear}
-      />
     </div>
   );
 }

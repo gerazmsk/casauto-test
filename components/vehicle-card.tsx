@@ -57,7 +57,7 @@ export function VehicleCard({
             checked={selected}
             onChange={() => onToggle?.(vehicle.id)}
             className="size-5 accent-[#C2410C]"
-            aria-label={`Add ${title} to cart`}
+            aria-label={`Select ${title}`}
           />
         </label>
         <VehiclePhoto src={vehicle.imageUrl} alt={inquiryName(vehicle)} priority={priority} />

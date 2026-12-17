@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FileSpreadsheet, FileText, Lock, MessageCircle } from "lucide-react";
+import { FileSpreadsheet, FileText, Lock, MessageCircle, ShoppingBag } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { useCart } from "@/components/cart-store";
 import { QuoteDialog } from "@/components/quote-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
@@ -15,6 +16,8 @@ export function DetailActions({ vehicle }: { vehicle: PublicVehicle }) {
   const destination = params.get("to") ?? "";
   const { email, openAuth } = useAuth();
   const signedIn = Boolean(email);
+  const cart = useCart();
+  const inCart = cart.ids.includes(vehicle.id);
 
   return (
     <div className="mt-6">
@@ -30,7 +33,11 @@ export function DetailActions({ vehicle }: { vehicle: PublicVehicle }) {
       <p className="mt-3 text-sm text-foreground/80">Location: Miami</p>
       <p className="text-sm text-muted-foreground">{unitsLabel(vehicle.unitsAvailable)}</p>
       <div className="mt-6 grid gap-2">
-        <Button type="button" className="h-11 hover:bg-[#9a3412]" onClick={() => setOpen(true)}>
+        <Button type="button" className="h-11 hover:bg-[#9a3412]" onClick={() => cart.toggle(vehicle.id)}>
+          <ShoppingBag className="size-4" aria-hidden />
+          {inCart ? "Remove from cart" : "Add to cart"}
+        </Button>
+        <Button type="button" variant="outline" className="h-11 bg-white" onClick={() => setOpen(true)}>
           Request a quote
         </Button>
         <a href={vehicleWhatsAppHref(vehicle, destination)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-11")}>

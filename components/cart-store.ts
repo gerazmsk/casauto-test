@@ -48,6 +48,14 @@ export function useCart() {
 
   return {
     ids,
+    add(ids: string[]) {
+      const current = readCart();
+      const next = [...current];
+      for (const id of ids) {
+        if (idPattern.test(id) && !next.includes(id)) next.push(id);
+      }
+      writeCart(next);
+    },
     toggle(id: string) {
       const current = readCart();
       writeCart(current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
