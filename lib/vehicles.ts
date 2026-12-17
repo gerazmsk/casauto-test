@@ -18,6 +18,7 @@ export type PublicVehicle = {
   exteriorColorHex: string;
   interiorColor: string;
   priceUsd: number | null;
+  hasPrice: boolean;
   priceTerms: string;
   location: string;
   status: string;
@@ -38,6 +39,8 @@ export type VehicleRecord = PublicVehicle & {
   titleType: string;
   equipment: string[];
   gallery: string[];
+  fullTitle: string;
+  stockNumber: string;
 };
 
 export type InventoryData = {
@@ -124,8 +127,16 @@ export function statusTone(status: string) {
   return "bg-white text-foreground ring-border";
 }
 
-export function vehicleWhatsAppHref(vehicle: PublicVehicle) {
-  const message = `Hi, I'm interested in ${inquiryName(vehicle)}, ${vehicle.exteriorColor}, stock ID ${vehicle.id}`;
+export function unitsLabel(count: number) {
+  if (count >= 20) return "Multiple units available";
+  return count === 1 ? "1 unit available" : `${count} units available`;
+}
+
+export function vehicleWhatsAppHref(vehicle: PublicVehicle, destination = "") {
+  const color = displayColor(vehicle.exteriorColor);
+  const subject = color ? `${inquiryName(vehicle)}, ${color}` : inquiryName(vehicle);
+  const shipping = destination ? ` (shipping to ${destination})` : "";
+  const message = `Hi, I'm interested in ${subject}${shipping}, stock ID ${vehicle.id}`;
   return whatsAppHref(message);
 }
 
@@ -168,7 +179,7 @@ export function steeringLabel(value: string) {
   return value.trim();
 }
 
-export function toCatalogVehicle(vehicle: VehicleRecord): PublicVehicle {
+export function toCatalogVehicle(vehicle: VehicleRecord, signedIn: boolean): PublicVehicle {
   return {
     id: vehicle.id,
     year: vehicle.year,
@@ -183,7 +194,8 @@ export function toCatalogVehicle(vehicle: VehicleRecord): PublicVehicle {
     exteriorColor: vehicle.exteriorColor,
     exteriorColorHex: vehicle.exteriorColorHex,
     interiorColor: vehicle.interiorColor,
-    priceUsd: vehicle.priceUsd,
+    priceUsd: signedIn ? vehicle.priceUsd : null,
+    hasPrice: vehicle.priceUsd != null,
     priceTerms: vehicle.priceTerms,
     location: vehicle.location,
     status: vehicle.status,
@@ -299,6 +311,9 @@ export function parseInventory(csv: string): InventoryData {
       titleType: record.title_type?.trim() ?? "",
       equipment: equipmentItems(record.equipment ?? ""),
       gallery,
+      fullTitle: record.full_title?.trim() || "",
+      stockNumber: record.stock_numbers?.trim() || "",
+      hasPrice: priceUsd != null,
     });
   });
 

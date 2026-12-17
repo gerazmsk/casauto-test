@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
+import { AccountButton } from "@/components/account-button";
 import { MobileNav } from "@/components/mobile-nav";
 import { generalInquiryMessage, site, whatsAppHref } from "@/lib/site";
 
@@ -13,11 +14,11 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link href="/inventory" className="flex min-w-0 items-center gap-2.5">
+        <Link href="/inventory" className="flex shrink-0 items-center gap-2.5">
           <LogoMark />
-          <span className="min-w-0 leading-tight">
-            <span className="block text-[15px] font-semibold tracking-tight text-navy">CAS Auto</span>
-            <span className="block text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+          <span className="leading-tight">
+            <span className="block whitespace-nowrap text-[15px] font-semibold tracking-tight text-navy">CAS Auto</span>
+            <span className="hidden text-[11px] tracking-[0.14em] text-muted-foreground uppercase sm:block">
               Miami
             </span>
           </span>
@@ -52,6 +53,7 @@ export function SiteHeader() {
             <MessageCircle className="size-4 text-[#128C7E]" aria-hidden />
             <span className="max-[380px]:sr-only">WhatsApp</span>
           </a>
+          <AccountButton />
           <MobileNav links={links} />
         </div>
       </div>

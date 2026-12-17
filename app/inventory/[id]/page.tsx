@@ -3,24 +3,21 @@ import type { Metadata } from "next";
 export const instant = false;
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { DetailActions } from "@/components/detail-actions";
 import { VehicleGallery } from "@/components/vehicle-gallery";
+import { getSession } from "@/lib/auth";
 import { InventoryError, loadInventory } from "@/lib/inventory";
 import {
   displayColor,
-  formatUsd,
   inquiryName,
-  shortStatus,
   specLine,
-  statusExplanation,
-  statusTone,
   steeringLabel,
-  swatchColor,
+  toCatalogVehicle,
   vehicleTitle,
   visibleMarket,
   type VehicleRecord,
 } from "@/lib/vehicles";
-import { cn } from "cn";
 
 export async function generateMetadata({
   params,
@@ -39,8 +36,18 @@ export async function generateMetadata({
   }
 }
 
-export default async function VehiclePage({ params }: PageProps<"/inventory/[id]">) {
+export default async function VehiclePage({
+  params,
+  searchParams,
+}: PageProps<"/inventory/[id]">) {
   const { id } = await params;
+  const query = await searchParams;
+  const back = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === "string") back.set(key, value);
+    else if (Array.isArray(value)) for (const item of value) back.append(key, item);
+  }
+  const backHref = back.size > 0 ? `/inventory?${back.toString()}` : "/inventory";
   let vehicle: VehicleRecord | undefined;
   let message = "";
   try {
@@ -62,10 +69,13 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
     );
   }
 
-  if (!vehicle) notFound();
+  if (!vehicle || vehicle.unitsAvailable < 1) notFound();
 
+  const session = await getSession();
+  const catalog = toCatalogVehicle(vehicle, Boolean(session));
   const title = vehicleTitle(vehicle);
   const colorName = displayColor(vehicle.exteriorColor);
+  const hex = /^#[0-9A-Fa-f]{6}$/.test(vehicle.exteriorColorHex.trim()) ? vehicle.exteriorColorHex.trim() : "";
   const facts = [
     ["Trim", vehicle.trim],
     ["Body", [vehicle.body, vehicle.cab].filter(Boolean).join(" · ")],
@@ -79,34 +89,19 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
     ["Exterior", colorName],
     ["Interior", displayColor(vehicle.interiorColor)],
     ["Title", vehicle.titleType],
-    ["Location", vehicle.location],
+    ["Location", "Miami"],
     ["Stock ID", vehicle.id],
   ].filter(([, value]) => value);
 
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <Link href="/inventory" className="text-sm font-medium text-navy hover:underline">
+      <Link href={backHref} className="text-sm font-medium text-navy hover:underline">
         Back to inventory
       </Link>
       <div className="mt-4 grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <VehicleGallery images={vehicle.gallery} alt={inquiryName(vehicle)} />
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            {vehicle.isExample ? (
-              <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium tracking-wide text-navy uppercase ring-1 ring-border">
-                Example
-              </span>
-            ) : null}
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset",
-                statusTone(vehicle.status),
-              )}
-            >
-              {shortStatus(vehicle.status)}
-            </span>
-          </div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">{title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-navy sm:text-4xl">{title}</h1>
           {specLine(vehicle) ? (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{specLine(vehicle)}</p>
           ) : null}
@@ -115,32 +110,17 @@ export default async function VehiclePage({ params }: PageProps<"/inventory/[id]
           ) : null}
           {colorName ? (
             <p className="mt-4 flex items-center gap-2 text-sm">
-              <span
-                className="size-3.5 rounded-full ring-1 ring-black/15 ring-inset"
-                style={{ backgroundColor: swatchColor(vehicle.exteriorColorHex, vehicle.exteriorColor) }}
-                aria-hidden
-              />
+              {hex ? (
+                <span className="size-3.5 rounded-full ring-1 ring-black/15 ring-inset" style={{ backgroundColor: hex }} aria-hidden />
+              ) : null}
               {colorName}
             </p>
           ) : null}
-          <div className="mt-6">
-            {vehicle.priceUsd == null ? (
-              <p className="text-3xl font-semibold tracking-tight text-navy">Price on request</p>
-            ) : (
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-4xl font-semibold tracking-tight text-navy tabular-nums">
-                  {formatUsd(vehicle.priceUsd)}
-                </span>
-                {vehicle.priceTerms ? (
-                  <span className="text-sm text-muted-foreground">{vehicle.priceTerms}</span>
-                ) : null}
-              </p>
-            )}
-            <p className="mt-3 text-sm text-foreground/80">{statusExplanation(vehicle)}</p>
-          </div>
-          <DetailActions vehicle={vehicle} />
+          <Suspense>
+            <DetailActions vehicle={catalog} />
+          </Suspense>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Request a quote for EX Miami pricing and shipping to your port.
+            Request a quote for pricing and shipping to your port.
           </p>
         </div>
       </div>

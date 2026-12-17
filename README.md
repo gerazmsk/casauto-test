@@ -32,44 +32,48 @@ Open `data/inventory.csv` in a spreadsheet or a text editor. Keep the header row
 | `body` or `body_type` | Pickup, SUV, and so on. Used by the body filter. |
 | `cab_type` | Shown with the body on the detail page. |
 | `engine`, `cylinders`, `fuel`, `transmission`, `drivetrain` | Specs. The card uses the engine, or the fuel when the engine cell is empty. |
-| `steering` | `LHD` or `RHD`. Right-hand drive is called out on the card. |
-| `spec_market` | Market filter and “Belgium spec” on the card. `Other` is kept in the file and not labeled. `In Transit` sets the status to in transit. |
-| `exterior_color`, `exterior_color_hex` | Color name and an optional `#RRGGBB` swatch. A missing hex still draws a swatch from the color name. |
-| `interior_color` | Shown on the detail page. |
-| `emissions`, `title_type` | Shown on the detail page. `TBA` is skipped. |
-| `equipment` | Items separated by `\|`, listed on the detail page. |
-| `price_usd` | Number, no currency symbol. Leave it blank to show “Price on request”. |
-| `price_terms` | Optional delivery terms, for example `EX Miami`. Shown next to the price. |
-| `location` | Used in the available status, for example “Available in Miami”. |
-| `status` | Optional. `available`, `on_hold`, `in_transit`, or `sold`. A blank status means available. |
-| `units_available` | Whole number. Available cards read “2 units” or “1 unit”. 20 or more reads “Multiple units”. |
+| `steering` | `LHD` or `RHD`. Used by the advanced filter. Right-hand-drive destinations list RHD vehicles first. |
+| `spec_market` | Advanced filter: Belgium, USA, Canada, UAE, Panama, or Other. Not printed as a status. |
+| `exterior_color`, `exterior_color_hex` | Color name. A circle is drawn only when `exterior_color_hex` is `#RRGGBB`. |
+| `interior_color` | Detail page and the interior-color filter. |
+| `emissions`, `title_type` | Detail page and the spec sheet. `TBA` is skipped. |
+| `equipment` | Items separated by `\|`, listed on the detail page and the spec sheet. |
+| `price_usd` | Number, no currency symbol. Blank shows “Price on request”. A filled price is hidden until the viewer signs in. |
+| `units_available` | Whole number. `0` hides the row. Cards read “N units available”, or “Multiple units available” at 20 or more. |
 | `image_url` | A site path such as `/vehicles/photo.webp`, or an `https://` URL. |
-| `gallery_urls` | More `https://` photo URLs, separated by spaces. The detail page shows up to eight. |
-| `short_description` | Optional. One or two sentences on the detail page. |
-| `is_example` | Optional. `true` marks the card as example data. |
-| `vin`, `stock_numbers`, `notes_internal`, `internal_notes` | Never shown on the site. |
+| `gallery_urls` | More `https://` photo URLs, separated by spaces. The detail page and the photos PDF show up to eight, in this order. |
+| `full_title` | Full description on the spec sheet. |
+| `vin`, `stock_numbers`, `notes_internal`, `internal_notes`, `location` | Never shown on the site. Every card says “Location: Miami”. The stock number is used only in the signed-in photos PDF footer and the download file name. |
 
-Any other column is ignored. Quote requests do not read this file except to attach the vehicle the buyer picked.
+Any other column is ignored. There is no status column and no On hold, Reserved, or Sold badge.
 
-Filters for make, model, trim, year, body, cab, fuel, engine, transmission, drivetrain, steering, color, market, emissions, and quantity stay in the page URL, so a filtered view can be shared. Price range and price sorting stay hidden until the table has prices and the viewer is signed in.
+`/inventory` opens a five-step guide: destination country, make, model (or body type), year, then fuel. “Skip to full catalog” opens search, sort, and advanced filters. The answers and filters stay in the URL, so a view can be shared. Price range and price sorting appear only for a signed-in viewer, and only when a price is filled in.
 
 The dev server reads the file on each request, so a refresh is enough. A published copy updates when you deploy the changed file.
 
 ## Contacts and WhatsApp
 
-Phone, email, and the WhatsApp number live in `lib/site.ts`. The placeholders are examples (`555` and `sales@casauto.example`). Replace them before going live.
+Phone and email live in `lib/site.ts`. The placeholders are examples (`555` and `sales@casauto.example`). Replace them before going live.
+
+The WhatsApp number is `NEXT_PUBLIC_WHATSAPP_E164` (digits only, country code included, no `+`). When it is unset, the site uses `13055550198`. Set the variable before `npm run dev` or `npm run build`, because the browser bundle reads it at build time.
 
 A vehicle’s WhatsApp button opens `wa.me` with:
 
-`Hi, I'm interested in [year make model trim, color], stock ID [id]`
+`Hi, I'm interested in [year make model trim, color] (shipping to [destination country]), stock ID [id]`
 
-The header WhatsApp button sends a general Miami-inventory message.
+The destination is whatever the buyer picked in step 1. The header WhatsApp button sends a general Miami-inventory message.
 
 ## Quote requests
 
-“Request a quote” stores the form in the app database. Locally that is a Postgres-compatible file in `.pglite/` (gitignored). A published copy uses its own Postgres database, created from `migrations/`. This is a temporary store until HubSpot is connected.
+“Request a quote” stores the form in the app database. The destination country from step 1 is filled in. Locally the database is a Postgres-compatible file in `.pglite/` (gitignored). A published copy uses its own Postgres database, created from `migrations/`. This is a temporary store until HubSpot is connected.
+
+## Sign-in, prices, and downloads
+
+Register and sign in from the header with an email and a password (8 characters or more). The password is stored as a scrypt hash. A signed-in viewer can see filled-in prices and can download a photos PDF and a spec-sheet workbook from the vehicle page. Guests see “Sign in to view price” when a price exists, “Price on request” when it does not, and locked download buttons. The download routes return 401 until a session cookie is present.
+
+This account is only for prices and downloads. Orders, shipping status, and a document library are stage 3.
 
 ## What is not in this stage
 
-- `/inventory/[id]` shows the row from the CSV, a quote button, and WhatsApp. Trim comparison and a shipping estimate are stage 2.
-- A client account for orders, shipping status, and documents is stage 3. There is no login in this stage.
+- `/inventory/[id]` shows one CSV row, a quote button, WhatsApp, and the two downloads. Trim comparison and a shipping estimate are stage 2.
+- A client account for orders, shipping status, and documents is stage 3.

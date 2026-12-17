@@ -14,9 +14,9 @@ export function rejectCrossSite(request: Request): Response | null {
   return null;
 }
 
-export function rejectRateLimit(request: Request): Response | null {
+export function rejectRateLimit(request: Request, bucket = "quotes"): Response | null {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const key = forwarded || "local";
+  const key = `${bucket}:${forwarded || "local"}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((time) => now - time < 15 * 60 * 1000);
   if (recent.length >= 8) {

@@ -2,12 +2,12 @@ const steps = [
   {
     number: "01",
     title: "Choose vehicle",
-    text: "Filter the Miami list by make, body, or budget and pick the units you want.",
+    text: "Answer a few questions or browse the Miami catalog and pick the units you want.",
   },
   {
     number: "02",
     title: "Get quote",
-    text: "Tell us the destination country and how many units. We confirm availability and the EX Miami price.",
+    text: "Tell us the destination country and how many units. We confirm availability and pricing.",
   },
   {
     number: "03",

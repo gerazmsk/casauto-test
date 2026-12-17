@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { HowItWorks } from "@/components/how-it-works";
 import { InventoryExplorer } from "@/components/inventory-explorer";
 import { TrustBand } from "@/components/trust-band";
-import { getIdentity } from "../../cursor/identity";
+import { getSession } from "@/lib/auth";
 import { InventoryError, loadInventory } from "@/lib/inventory";
 import { toCatalogVehicle } from "@/lib/vehicles";
 
@@ -18,14 +17,13 @@ export default function InventoryPage() {
   return (
     <main id="main">
       <section className="bg-navy text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
           <p className="text-xs font-medium tracking-[0.16em] text-white/55 uppercase">Miami stock</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
             New vehicles in stock in Miami, ready for export.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/75">
-            Pickups and SUVs for dealers and private buyers across Latin America and the Caribbean.
-            Prices are EX Miami: the vehicle at our yard, before ocean freight.
+            Answer five questions to narrow the stock, or skip ahead to the full catalog.
           </p>
         </div>
       </section>
@@ -65,15 +63,13 @@ async function InventoryCatalog() {
     );
   }
 
-  const catalog = vehicles.map(toCatalogVehicle);
-  const priced = catalog.some((vehicle) => vehicle.priceUsd != null);
-  let canSeePrices = false;
-  if (priced) {
-    const identity = await getIdentity(await headers());
-    canSeePrices = identity.verified && identity.kind === "person";
-  }
+  const session = await getSession();
+  const signedIn = Boolean(session);
+  const catalog = vehicles
+    .filter((vehicle) => vehicle.unitsAvailable > 0)
+    .map((vehicle) => toCatalogVehicle(vehicle, signedIn));
 
-  return <InventoryExplorer vehicles={catalog} issues={issues} canSeePrices={canSeePrices} />;
+  return <InventoryExplorer vehicles={catalog} issues={issues} signedIn={signedIn} />;
 }
 
 function InventorySkeleton() {

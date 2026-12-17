@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AuthProvider } from "@/components/auth-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getSession } from "@/lib/auth";
 import "./globals.css";
 
 const sans = Geist({
@@ -23,6 +26,21 @@ export const metadata: Metadata = {
     "New vehicles in stock in Miami, ready for export to Latin America and the Caribbean.",
 };
 
+async function AuthenticatedShell({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  return <Shell email={session?.email ?? null}>{children}</Shell>;
+}
+
+function Shell({ email, children }: { email: string | null; children: React.ReactNode }) {
+  return (
+    <AuthProvider email={email}>
+      <SiteHeader />
+      <div className="flex-1">{children}</div>
+      <SiteFooter />
+    </AuthProvider>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
@@ -33,9 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <div className="flex-1">{children}</div>
-        <SiteFooter />
+        <Suspense fallback={<Shell email={null}>{children}</Shell>}>
+          <AuthenticatedShell>{children}</AuthenticatedShell>
+        </Suspense>
       </body>
     </html>
   );

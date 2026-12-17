@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { destinationCountries } from "@/lib/countries";
-import { inquiryName, type PublicVehicle } from "@/lib/vehicles";
+import { displayColor, inquiryName, type PublicVehicle } from "@/lib/vehicles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,10 +19,12 @@ const fieldClass = "h-11 bg-white px-3";
 
 export function QuoteDialog({
   vehicle,
+  destination = "",
   open,
   onOpenChange,
 }: {
   vehicle: PublicVehicle | null;
+  destination?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -33,14 +35,14 @@ export function QuoteDialog({
           <DialogTitle className="text-lg">Request a quote</DialogTitle>
           <DialogDescription>
             {vehicle
-              ? `Quote for ${inquiryName(vehicle)}${vehicle.exteriorColor ? `, ${vehicle.exteriorColor}` : ""}. `
+              ? `Quote for ${inquiryName(vehicle)}${displayColor(vehicle.exteriorColor) ? `, ${displayColor(vehicle.exteriorColor)}` : ""}. `
               : ""}
-            We reply by email or WhatsApp with availability and the EX Miami price.
+            We reply by email or WhatsApp with availability and pricing.
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-4 pt-4 pb-4">
           {vehicle ? (
-            <QuoteForm key={vehicle.id} vehicle={vehicle} onOpenChange={onOpenChange} />
+            <QuoteForm key={`${vehicle.id}:${destination}`} vehicle={vehicle} destination={destination} onOpenChange={onOpenChange} />
           ) : null}
         </div>
       </DialogContent>
@@ -50,23 +52,28 @@ export function QuoteDialog({
 
 function QuoteForm({
   vehicle,
+  destination,
   onOpenChange,
 }: {
   vehicle: PublicVehicle;
+  destination: string;
   onOpenChange: (open: boolean) => void;
 }) {
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(
+    (destinationCountries as readonly string[]).includes(destination) ? destination : "",
+  );
   const [quantity, setQuantity] = useState("1");
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
-  const vehicleLabel = `${inquiryName(vehicle)}${vehicle.exteriorColor ? `, ${vehicle.exteriorColor}` : ""}`;
+  const colorName = displayColor(vehicle.exteriorColor);
+  const vehicleLabel = colorName ? `${inquiryName(vehicle)}, ${colorName}` : inquiryName(vehicle);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
